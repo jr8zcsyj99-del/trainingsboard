@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="7">
+<meta name="trainingsboard-version" content="8">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -57,6 +57,9 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .circuit{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px}
 .circuit > label{margin-bottom:12px}
 .circuit > button{width:100%}
+.studio-add-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#add-circuit{border-color:var(--accent)}
+#library-cards .delete-workout{color:#ffd2d9;border-color:#a35b70}
 .step legend{padding:0 6px;color:var(--date);font-weight:700}
 .step-times,.step-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .step-times label{align-content:end}input[type=file]{max-width:100%}
@@ -255,7 +258,10 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <p id="bulk-status" role="status" hidden></p>
 </details>
 <div id="steps"></div>
-<button type="button" id="add-step">Übung hinzufügen</button>
+<div class="studio-add-actions">
+<button type="button" id="add-step">Einzelne Übung hinzufügen</button>
+<button type="button" id="add-circuit">Rundenblock hinzufügen</button>
+</div>
 <label id="studio-date-label">Gleich einplanen (optional)<input id="workout-date" type="date"></label>
 <button id="studio-save" type="submit" class="primary">Workout speichern</button>
 <button id="studio-cancel" type="button" hidden>Bearbeiten abbrechen</button>
@@ -284,8 +290,10 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 </main>
 <template id="circuit-template">
 <fieldset class="circuit">
-<legend>Übungsblock</legend>
+<legend>Rundenblock</legend>
 <label>Runden für den ganzen Block<input class="circuit-rounds" type="number" inputmode="numeric" min="1" max="30" required></label>
+<label>Karten für diesen Block<input class="circuit-images" type="file" accept="image/*" multiple></label>
+<p class="circuit-status" role="status" hidden></p>
 <div class="circuit-steps"></div>
 <button type="button" class="circuit-add">Übung im Block hinzufügen</button>
 </fieldset>
@@ -849,7 +857,13 @@ function workoutCard(workout, onRemove) {
     edit.type = 'button';
     edit.textContent = 'Bearbeiten';
     edit.onclick = () => openWorkoutEditor(workout);
-    actions.append(edit, categoryButton(workout));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'delete-workout';
+    remove.textContent = 'Workout löschen';
+    remove.setAttribute('aria-label', workout.title + ' löschen');
+    remove.onclick = () => deleteWorkout(workout, remove);
+    actions.append(edit, categoryButton(workout), remove);
   }
   card.append(play, actions);
   return card;
@@ -971,12 +985,59 @@ let studioSaving = false;
 const savedSteps = new WeakMap();
 const circuitGroups = new WeakMap();
 
+async function deleteWorkout(workout, button) {
+  const status = byId('category-status');
+  status.hidden = false;
+  let removed = [];
+  try {
+    const count = entries().filter(entry => entry.workoutId === workout.id).length;
+    const detail = count ? ' Dabei werden auch ' + count + ' zugehörige Termine aus dem Kalender entfernt.' : '';
+    if (!confirm('„' + workout.title + '“ dauerhaft löschen?' + detail)) return;
+    button.disabled = true;
+    const db = await database();
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction('workouts', 'readwrite');
+      const request = transaction.objectStore('workouts').delete(workout.id);
+      request.onsuccess = () => {
+        try {
+          const current = entries();
+          const linked = current.filter(entry => entry.workoutId === workout.id);
+          if (linked.length) {
+            localStorage.setItem(key, JSON.stringify(current.filter(entry => entry.workoutId !== workout.id)));
+            removed = linked;
+          }
+        } catch {
+          transaction.abort();
+        }
+      };
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+    });
+    removed = [];
+    workouts = workouts.filter(item => item.id !== workout.id);
+    if (studioWorkout?.id === workout.id) resetStudio();
+    render();
+    renderLibrary();
+    status.textContent = 'Workout gelöscht.';
+  } catch {
+    if (removed.length) change(current => {
+      const ids = new Set(current.map(entry => entry.id));
+      return [...current, ...removed.filter(entry => !ids.has(entry.id))];
+    }, status);
+    status.textContent = 'Das Workout konnte nicht gelöscht werden.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function addCircuit(id, rounds) {
   const group = byId('circuit-template').content.firstElementChild.cloneNode(true);
   const rows = group.querySelector('.circuit-steps');
   const input = group.querySelector('.circuit-rounds');
   input.value = rounds;
   circuitGroups.set(group, {id, rows, input});
+  group.querySelector('.circuit-images').onchange = event =>
+    importExerciseCards(event.currentTarget, group.querySelector('.circuit-status'), rows);
   group.querySelector('.circuit-add').onclick = () => {
     addStep(undefined, undefined, rows).querySelector('.exercise').focus();
     studioDirty = true;
@@ -1147,28 +1208,32 @@ function imageData(file) {
   });
 }
 
-byId('bulk-images').onchange = async event => {
-  const picker = event.currentTarget;
+function isOnlyEmptyStep(container) {
+  const first = container.firstElementChild;
+  return container.children.length === 1 && !circuitGroups.has(first) && !savedSteps.has(first) &&
+    !first.querySelector('.exercise').value.trim() && !first.querySelector('.exercise-image').files?.length &&
+    !first.querySelector('.repetitions').value &&
+    ['.duration', '.rest', '.sets'].map(selector => first.querySelector(selector))
+      .every(input => input.value === input.defaultValue);
+}
+
+async function importExerciseCards(picker, status, target) {
   const files = [...picker.files];
   picker.value = '';
   if (!files.length || studioSaving) return;
-  const settings = ['bulk-duration', 'bulk-rest', 'bulk-reps', 'bulk-rounds'].map(byId);
+  const settings = ['bulk-duration', 'bulk-rest', 'bulk-reps'].map(byId);
+  if (!target) settings.push(byId('bulk-rounds'));
   if (!settings.every(input => input.reportValidity())) return;
   const [duration, rest, reps, rounds] = settings.map(input => input.value);
-  const status = byId('bulk-status');
   const form = byId('studio-form');
   const enabled = [...form.querySelectorAll('input, button')].filter(field => !field.disabled);
   studioSaving = true;
   enabled.forEach(field => field.disabled = true);
   status.hidden = false;
   status.textContent = 'Übungskarten werden geladen …';
-  const container = byId('steps');
+  const container = target ?? byId('steps');
   const first = container.firstElementChild;
-  const emptyFirst = container.children.length === 1 && !circuitGroups.has(first) && !savedSteps.has(first) &&
-    !first.querySelector('.exercise').value.trim() && !first.querySelector('.exercise-image').files.length &&
-    !first.querySelector('.repetitions').value &&
-    ['.duration', '.rest', '.sets'].map(selector => first.querySelector(selector))
-      .every(input => input.value === input.defaultValue);
+  const emptyFirst = isOnlyEmptyStep(container);
   const cards = [];
   try {
     for (const file of files) {
@@ -1194,6 +1259,16 @@ byId('bulk-images').onchange = async event => {
     studioSaving = false;
     enabled.forEach(field => field.disabled = false);
   }
+}
+
+byId('bulk-images').onchange = event => importExerciseCards(event.currentTarget, byId('bulk-status'));
+byId('add-circuit').onclick = () => {
+  if (studioSaving) return;
+  const container = byId('steps');
+  if (isOnlyEmptyStep(container)) container.firstElementChild.remove();
+  const rows = addCircuit(newEntryId(), 2);
+  addStep(undefined, undefined, rows).querySelector('.exercise').focus();
+  studioDirty = true;
 };
 
 byId('studio-form').addEventListener('input', () => { studioDirty = true; });
