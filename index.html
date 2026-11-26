@@ -116,8 +116,11 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #week-view .cards .thumb{aspect-ratio:2.2}
 #library-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:8px;align-items:stretch}
 #library-cards article{min-width:0;display:flex;flex-direction:column}
-#library-cards .thumb{aspect-ratio:2.5}
-#library-cards .title{padding:6px 8px;font-size:.85rem;line-height:1.25}
+#library-cards .thumb,#library-cards .workout-cover{aspect-ratio:16/9}
+#library-cards .thumb img{object-fit:contain}
+#library-cards .actions{display:grid;grid-template-columns:minmax(0,1fr)}
+#library-cards .actions button{width:100%;overflow-wrap:anywhere}
+#library-cards .title{padding:6px 8px;font-size:.9rem;line-height:1.25}
 #library-cards .sample{margin:6px 8px 0;font-size:.72rem}
 #library-cards .actions{flex-wrap:wrap;gap:4px;padding:0 7px 7px;margin-top:auto}
 #library-cards .actions button{font-size:.75rem;padding:4px 6px}
@@ -129,6 +132,24 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #library-cards .category-heading{grid-column:1/-1;margin:10px 0 0;font-size:1rem}
 #category-dialog{margin:auto;width:min(92%,420px);height:max-content;border-radius:14px}
 #category-form{display:grid;gap:10px}
+#add > label,#add input,#studio-form input,#plan-date{min-inline-size:0;max-inline-size:100%}
+#add input[type=date],#studio-form input[type=date],#plan-date{display:block;-webkit-appearance:none;appearance:none}
+#add input[type=date]::-webkit-date-and-time-value{text-align:start}
+#week-view .actions,.step-actions{display:flex;flex-wrap:wrap}
+#week-view .actions button,.step-actions button{flex:1 1 auto;overflow-wrap:anywhere}
+#player{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#player .playerbar{align-items:start;padding:0}
+#player .playerbar h2{min-width:0;font-size:clamp(.95rem,4vw,1.25rem)}
+#player .playerbar button{flex:none;min-width:44px}
+#video-stage{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+#video-stage iframe{display:block;width:min(100%,calc(100cqh * 16 / 9));height:auto;aspect-ratio:16/9;max-height:100%;background:#000}
+#video-stage iframe:fullscreen{width:100%;height:100%;max-height:none}
+@media(max-width:560px){
+  #add{grid-template-columns:minmax(0,1fr)}
+  #add input,#studio-form input,#plan-date,#entry-category,#category-filter{font-size:16px}
+  #week-view .monthbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:5px}
+  #week-view .monthbar button{padding-inline:5px}
+}
 </style>
 </head>
 <body>
@@ -241,6 +262,7 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 <dialog id="player" aria-labelledby="playing">
 <div class="playerbar"><h2 id="playing"></h2><button id="close" autofocus>Schließen</button></div>
 <a id="external" target="_blank" rel="noopener">Auf YouTube öffnen</a>
+<div id="video-stage"></div>
 </dialog>
 <script>
 const byId = id => document.getElementById(id);
@@ -344,7 +366,7 @@ function openPlayer(entry) {
   frame.src = 'https://www.youtube-nocookie.com/embed/' + entry.video + '?' + params;
   byId('playing').textContent = entry.title;
   byId('external').href = watch(entry.video);
-  player.append(frame);
+  byId('video-stage').replaceChildren(frame);
   player.showModal();
   connectPlayer();
 }
