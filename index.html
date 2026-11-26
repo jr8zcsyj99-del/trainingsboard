@@ -90,8 +90,12 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .board-home{border:0;background:transparent;padding:0;color:inherit;font:inherit;font-weight:700;letter-spacing:inherit;text-align:left}
 .board-home span{color:#9dd8ff}
 dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
-#tab-year{flex:none;display:grid;place-items:center;min-width:44px;background:#9dd8ff;color:#142442;border-color:#9dd8ff}
-#tab-year[aria-pressed=true]{box-shadow:inset 0 0 0 2px #213557}
+.board-heading-actions{display:flex;flex:none;align-items:center;gap:6px}
+.board-heading-actions button{display:grid;place-items:center;min-width:44px;color:#142442}
+#tab-year{background:#9dd8ff;border-color:#9dd8ff}
+#header-backup{background:#ffe0a3;border-color:#ffe0a3;padding-inline:8px;font-size:.8rem;font-weight:700}
+.board-heading-actions button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #213557}
+@media(max-width:380px){.board-heading h1{font-size:clamp(1.45rem,7.4vw,2rem)}}
 #year-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
 .year-month{display:grid;justify-items:center;gap:2px;padding:6px 2px;background:#2c4871;border-color:#83a4d0;font-size:clamp(.72rem,3vw,1rem)}
 .year-month strong{color:#ffe0a3;font-size:1.1em}
@@ -185,9 +189,12 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <noscript><p>Diese Ansicht zeigt das Layout. Für interaktive Funktionen öffne die Datei im Browser mit JavaScript.</p></noscript>
 <header class="board-heading">
 <h1><button id="board-home" class="board-home" type="button" aria-label="TrainingsBOARD – Startseite">Trainings<span>BOARD</span></button></h1>
+<div class="board-heading-actions">
 <button id="tab-year" type="button" aria-label="Kalender öffnen" aria-pressed="false" aria-controls="year-view">
 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m3 0h1m-11 3h2m3 0h2"/></svg>
 </button>
+<button id="header-backup" type="button" aria-pressed="false" aria-controls="backup-view">Backup</button>
+</div>
 </header>
 <section id="week-view" aria-label="Trainingswoche">
 <section class="calendar" aria-label="Kalender">
@@ -251,7 +258,7 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <button id="tab-week" aria-pressed="true">Woche</button>
 <button id="tab-library" aria-pressed="false">Bibliothek</button>
 <button id="tab-studio" aria-pressed="false">Studio</button>
-<button id="tab-backup" aria-pressed="false">Backup</button>
+<button id="tab-backup" aria-pressed="false" aria-controls="backup-view">Backup</button>
 </nav>
 </main>
 <template id="step-template">
@@ -705,6 +712,7 @@ function showView(name) {
     byId(view + '-view').hidden = view !== name;
     byId('tab-' + view).setAttribute('aria-pressed', String(view === name));
   }
+  byId('header-backup').setAttribute('aria-pressed', String(name === 'backup'));
   if (name === 'year') {
     yearInView = shown.getFullYear();
     monthInView = shown.getMonth() + 1;
@@ -721,6 +729,8 @@ function showView(name) {
 for (const view of ['week','year','library','studio','backup']) {
   byId('tab-' + view).onclick = () => showView(view);
 }
+
+byId('header-backup').onclick = () => showView('backup');
 
 for (const home of document.querySelectorAll('.board-home')) {
   home.onclick = () => {
