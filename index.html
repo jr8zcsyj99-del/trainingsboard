@@ -19,16 +19,16 @@ form{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}
 label{display:grid;gap:5px;font-size:.9rem;min-width:0}
 input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:#12191b;padding:9px;min-width:0}
 input{width:100%;min-height:44px}button{cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.primary{background:var(--accent);color:#152114;font-weight:700}.monthbar,.playerbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.monthbar h2{text-transform:capitalize;text-align:center}
+.primary{background:var(--accent);color:#152114;font-weight:700}.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.monthbar h2{text-transform:capitalize;text-align:center}
 .week{display:grid;gap:10px;margin-top:16px}.day{border:1px solid var(--line);border-radius:14px;padding:12px;background:#151d20}.day[aria-current=date]{border-color:var(--accent)}.day h3{margin:0;font-size:1rem}.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.day-head button{font-size:.85rem}.day-head button[aria-pressed=true]{background:var(--accent);color:#152114}.empty{color:#aabbb4;font-size:.9rem}.monthbar h2{font-size:clamp(.9rem,3.6vw,1.25rem)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:12px}
 article{border:1px solid var(--line);border-radius:14px;overflow:hidden}.play{text-decoration:none;color:inherit;width:100%;padding:0;text-align:left;border:0;border-radius:0;background:transparent;display:block}.thumb{aspect-ratio:16/9;background:#111719;display:grid;place-items:center;position:relative}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute}.thumb span{z-index:1;background:#13191be8;border-radius:50%;padding:8px 13px;color:var(--accent)}.title{display:block;padding:10px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;padding:0 10px 10px}.actions button{font-size:.85rem}
 #status{margin:0;grid-column:1/-1;color:#cbd8d0}#status:empty{display:none}
 dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#080b0c;color:#fff}
-dialog[open]{display:flex;flex-direction:column;gap:8px}dialog h2{overflow-wrap:anywhere}iframe{width:100%;flex:1;min-height:0;border:0}a{color:var(--accent)}body:has(dialog[open]){overflow:hidden}
+dialog[open]{display:flex;flex-direction:column;gap:8px}dialog h2{overflow-wrap:anywhere}a{color:var(--accent)}body:has(dialog[open]){overflow:hidden}
 @media(max-width:560px){form{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}.calendar{padding:11px}}
 main{padding-top:max(26px,env(safe-area-inset-top));padding-bottom:max(32px,env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
-@media(max-width:560px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px}.cards{grid-template-columns:minmax(0,1fr)}.monthbar button{padding-inline:8px}.day-head{flex-wrap:wrap}.day-head button{min-height:44px}.playerbar{padding-inline:5px}input[type=date]{display:block;min-width:0}}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px}.cards{grid-template-columns:minmax(0,1fr)}.monthbar button{padding-inline:8px}.day-head{flex-wrap:wrap}.day-head button{min-height:44px}input[type=date]{display:block;min-width:0}}
 @media(max-width:360px){form{grid-template-columns:minmax(0,1fr)}}
 /* Blue glass surfaces and an editorial card for each training video. */
 :root{background:#0b142b;color:#eaf2ff;--panel:rgba(27,52,104,.54);--line:#405887;--accent:#9dd8ff;--date:#ffacd9}
@@ -144,15 +144,8 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 #week-view .video-options summary{display:grid;place-items:center;width:44px;min-height:44px;margin-inline-start:auto;cursor:pointer;list-style:none;border-radius:8px;color:var(--text);font-size:1.25rem}
 #week-view .video-options summary::-webkit-details-marker{display:none}
 #week-view .video-options summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-#week-view .video-options button{display:block;margin-top:4px;min-height:44px}
+#week-view .video-options button{display:block;width:100%;margin-top:4px;min-height:44px}
 
-#player{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-#player .playerbar{align-items:start;padding:0}
-#player .playerbar h2{min-width:0;font-size:clamp(.95rem,4vw,1.25rem)}
-#player .playerbar button{flex:none;min-width:44px}
-#video-stage{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
-#video-stage iframe{display:block;width:min(100cqw,177.7778cqh);height:auto;aspect-ratio:16/9;max-height:100%;background:#000}
-#video-stage iframe:fullscreen{width:100%;height:100%;max-height:none}
 @media(max-width:560px){
   #add{grid-template-columns:minmax(0,1fr)}
   #add input,#studio-form input,#plan-date,#entry-category,#category-filter{font-size:16px}
@@ -169,8 +162,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 #plan-dialog,#category-dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
 #category-form>div{display:flex;flex-wrap:wrap;gap:8px}
 @media(orientation:landscape) and (max-height:550px){
-  #player[open]{gap:4px}
-  #playing{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
   #workout-player[open]{grid-template-columns:minmax(0,1fr)}
   .workout-screen{width:100%;height:100%;aspect-ratio:auto}
 }
@@ -284,12 +275,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 </div>
 </div>
 </dialog>
-<dialog id="player" aria-labelledby="playing">
-<button class="board-home" type="button" aria-label="TrainingsBOARD – Startseite">Trainings<span>BOARD</span></button>
-<div class="playerbar"><h2 id="playing"></h2><button id="close" autofocus>Schließen</button></div>
-<a id="external" target="_blank" rel="noopener">Auf YouTube öffnen</a>
-<div id="video-stage"></div>
-</dialog>
 <script>
 const byId = id => document.getElementById(id);
 const key = 'trainingskalender.v1';
@@ -362,41 +347,6 @@ function choose(day) {
 const watch = id => 'https://www.youtube.com/watch?v=' + id;
 let selected = dateKey(new Date());
 let shown = fromKey(selected);
-let activePlayer;
-window.onYouTubeIframeAPIReady = connectPlayer;
-
-function connectPlayer() {
-  const dialog = byId('player');
-  const frame = dialog.querySelector('iframe');
-  if (!dialog.open || !frame || activePlayer || !window.YT?.Player) return;
-  activePlayer = new window.YT.Player(frame, {
-    events: {
-      onStateChange(event) {
-        if (dialog.open && activePlayer === event.target && event.data === window.YT.PlayerState.ENDED) {
-          dialog.close();
-        }
-      }
-    }
-  });
-}
-
-function openPlayer(entry) {
-  const player = byId('player');
-  const frame = document.createElement('iframe');
-  frame.title = entry.title;
-  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-  frame.allowFullscreen = true;
-  frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  const params = new URLSearchParams({autoplay:'1', playsinline:'1', fs:'1', enablejsapi:'1'});
-  if (location.protocol === 'https:' || location.protocol === 'http:') params.set('origin', location.origin);
-  frame.src = 'https://www.youtube-nocookie.com/embed/' + entry.video + '?' + params;
-  byId('playing').textContent = entry.title;
-  byId('external').href = watch(entry.video);
-  byId('video-stage').replaceChildren(frame);
-  player.showModal();
-  connectPlayer();
-}
-
 function render() {
   let data = [];
   try { data = entries(); }
@@ -438,7 +388,7 @@ function render() {
   if (!byId('year-view').hidden) renderYear(data);
 }
 
-function renderCards(cards, sessions, inLibrary = false) {
+function renderCards(cards, sessions) {
   for (const entry of sessions) {
     if (entry.workoutId) {
       const workout = workouts.find(item => item.id === entry.workoutId);
@@ -451,7 +401,7 @@ function renderCards(cards, sessions, inLibrary = false) {
       continue;
     }
     const card = document.createElement('article');
-    const play = document.createElement(inLibrary ? 'button' : 'a');
+    const play = document.createElement('a');
     play.className = 'play';
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
@@ -476,42 +426,29 @@ function renderCards(cards, sessions, inLibrary = false) {
     }
     play.append(title);
     play.setAttribute('aria-label', entry.title + ' abspielen');
-    if (inLibrary) {
-      play.onclick = () => openPlayer(entry);
-    } else {
-      play.href = watch(entry.video);
-      play.target = '_blank';
-      play.rel = 'noopener';
-    }
+    play.href = watch(entry.video);
+    play.target = '_blank';
+    play.rel = 'noopener';
     const actions = document.createElement('div');
     actions.className = 'actions';
+    const options = document.createElement('details');
+    options.className = 'video-options';
+    const summary = document.createElement('summary');
+    summary.textContent = '⋯';
+    summary.setAttribute('aria-label', 'Optionen für ' + entry.title);
+    const replan = document.createElement('button');
+    replan.type = 'button';
+    replan.textContent = 'Erneut planen';
+    replan.onclick = () => openSchedule(entry);
     const remove = document.createElement('button');
+    remove.type = 'button';
     remove.textContent = 'Entfernen';
     remove.onclick = () => {
-      if (inLibrary) {
-        openSchedule(entry);
-        return;
-      }
       if (!confirm('Dieses Video aus dem Trainingstag entfernen?')) return;
-      try {
-        archiveVideo(entry);
-        change(items => items.filter(item => item.id !== entry.id));
-      } catch {
-        byId('status').textContent = 'Der Eintrag konnte nicht entfernt werden.';
-      }
+      change(items => items.filter(item => item.id !== entry.id));
     };
-    if (inLibrary) {
-      remove.textContent = 'Erneut planen';
-      actions.append(remove, categoryButton(entry));
-    } else {
-      const options = document.createElement('details');
-      options.className = 'video-options';
-      const summary = document.createElement('summary');
-      summary.textContent = '⋯';
-      summary.setAttribute('aria-label', 'Optionen für ' + entry.title);
-      options.append(summary, remove);
-      actions.append(options);
-    }
+    options.append(summary, replan, remove);
+    actions.append(options);
     card.append(play,actions);
     cards.append(card);
   }
@@ -575,15 +512,6 @@ for (const [id, step] of [['prev', -1], ['next', 1]]) {
   };
 }
 byId('today').onclick = () => choose(dateKey(new Date()));
-byId('close').onclick = () => byId('player').close();
-byId('player').addEventListener('close', () => {
-  const frame = byId('player').querySelector('iframe');
-  if (document.fullscreenElement === frame) document.exitFullscreen().catch(() => {});
-  const player = activePlayer;
-  activePlayer = undefined;
-  player?.destroy();
-  frame?.remove();
-});
 window.addEventListener('storage', event => {
   if (event.key === key || event.key === null) render();
 });
@@ -603,29 +531,8 @@ try {
 }
 </script>
 <script>
-const archivedKey = 'trainingsboard.youtube.v1';
 let workouts = [];
 let workoutDatabase;
-
-function archiveVideo(entry) {
-  const videos = JSON.parse(localStorage.getItem(archivedKey) ?? '{}');
-  const previous = videos[entry.video];
-  if (!previous || entry.customTitle || (!previous.customTitle && entry.title !== fallbackTitle)) {
-    videos[entry.video] = entry;
-    localStorage.setItem(archivedKey, JSON.stringify(videos));
-  }
-}
-
-function libraryEntries() {
-  const videos = new Map(Object.entries(JSON.parse(localStorage.getItem(archivedKey) ?? '{}')));
-  for (const entry of entries()) {
-    if (!entry.video) continue;
-    const previous = videos.get(entry.video);
-    if (!previous || (entry.customTitle && !previous.customTitle) ||
-        (!previous.customTitle && previous.title === fallbackTitle)) videos.set(entry.video, entry);
-  }
-  return [...workouts, ...videos.values()];
-}
 
 function database() {
   if (!workoutDatabase) {
@@ -778,7 +685,7 @@ function showView(name) {
   }
   if (name === 'library') renderLibrary();
   if (name === 'studio') {
-    try { updateCategorySuggestions(libraryEntries(), categoryAssignments()); }
+    try { updateCategorySuggestions(workouts, categoryAssignments()); }
     catch { updateCategorySuggestions([], {}); }
   }
   window.scrollTo(0, 0);
@@ -872,7 +779,7 @@ function categoryAssignments() {
 }
 
 function categoryId(entry) {
-  return entry.video ? 'video:' + entry.video : 'workout:' + entry.id;
+  return 'workout:' + entry.id;
 }
 
 function categoryOf(entry, assignments) {
@@ -913,7 +820,7 @@ byId('category-form').onsubmit = event => {
   status.hidden = false;
   try {
     const assignments = categoryAssignments();
-    const categories = updateCategorySuggestions(libraryEntries(), assignments);
+    const categories = updateCategorySuggestions(workouts, assignments);
     const category = normalizeCategory(byId('entry-category').value, categories);
     assignments[categoryId(editedCategoryEntry)] = category;
     localStorage.setItem(categoryKey, JSON.stringify(assignments));
@@ -933,7 +840,7 @@ function renderLibrary() {
   const filter = byId('category-filter');
   cards.replaceChildren();
   try {
-    const data = libraryEntries();
+    const data = workouts;
     const assignments = categoryAssignments();
     const categories = updateCategorySuggestions(data, assignments);
     const selected = filter.value;
@@ -948,7 +855,7 @@ function renderLibrary() {
       groups.get(category).push(entry);
     }
     if (!groups.size) {
-      cards.textContent = data.length ? 'In dieser Kategorie sind keine Trainings.' : 'Deine gespeicherten Trainings erscheinen hier.';
+      cards.textContent = data.length ? 'In dieser Kategorie sind keine Trainings.' : 'Deine im Studio gespeicherten Workouts erscheinen hier.';
       return;
     }
     for (const category of [...categories, uncategorized]) {
@@ -958,10 +865,7 @@ function renderLibrary() {
       heading.className = 'category-heading';
       heading.textContent = category;
       cards.append(heading);
-      for (const entry of group) {
-        if (entry.video) renderCards(cards, [entry], true);
-        else cards.append(workoutCard(entry));
-      }
+      for (const workout of group) cards.append(workoutCard(workout));
     }
   } catch {
     cards.textContent = 'Die Bibliothek konnte nicht geladen werden.';
@@ -1190,6 +1094,5 @@ workoutStorage('readonly', store => store.getAll()).then(data => {
 });
 
 </script>
-<script async src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
