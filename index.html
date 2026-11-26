@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="4">
+<meta name="trainingsboard-version" content="5">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -50,6 +50,10 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .studio{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
 .step{min-width:0;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:#10204088}
 .saved-step-image{display:block;width:64px;height:64px;object-fit:contain;border-radius:8px}
+.bulk-cards{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.bulk-cards summary{cursor:pointer;padding:6px 0;font-weight:700}
+.bulk-cards .step-times{margin:8px 0}
+.bulk-cards input{width:100%}
 .step legend{padding:0 6px;color:var(--date);font-weight:700}
 .step-times,.step-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .step-times label{align-content:end}input[type=file]{max-width:100%}
@@ -236,6 +240,16 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <label>Workout-Titel<input id="workout-title" placeholder="Zum Beispiel Core fürs Rennrad" required maxlength="120"></label>
 <label>Kategorie <input id="workout-category" list="training-categories" maxlength="50" placeholder="Wählen oder eingeben"></label>
 <datalist id="training-categories"></datalist>
+<details class="bulk-cards" open>
+<summary>Übungskarten gesammelt hinzufügen</summary>
+<div class="step-times">
+<label>Zeit je Karte (Sek.)<input id="bulk-duration" type="number" min="1" max="3600" value="40"></label>
+<label>Pause danach (Sek.)<input id="bulk-rest" type="number" min="0" max="3600" value="20"></label>
+<label>Wiederholungen<input id="bulk-reps" type="number" min="1" max="999" placeholder="Optional"></label>
+</div>
+<label>Bilder auswählen<input id="bulk-images" type="file" accept="image/*" multiple></label>
+<p id="bulk-status" role="status" hidden></p>
+</details>
 <div id="steps"></div>
 <button type="button" id="add-step">Übung hinzufügen</button>
 <label id="studio-date-label">Gleich einplanen (optional)<input id="workout-date" type="date"></label>
@@ -247,6 +261,8 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <section id="backup-view" class="calendar" aria-labelledby="backup-title" hidden>
 <h2 id="backup-title">Datensicherung</h2>
 <p>Speichere deinen Kalender mit YouTube-Links und deine Studio-Workouts mit Übungsbildern in einer Datei.</p>
+<p>Aktiviere den lokalen Speicherschutz auf dem Gerät, auf dem du trainierst. Eine Sicherungsdatei in iCloud Drive oder an einem anderen Ort hilft auch bei Gerätewechsel oder gelöschten Browserdaten.</p>
+<button id="backup-persist" type="button">Lokalen Speicherschutz aktivieren</button>
 <button id="backup-export" class="primary" type="button">Backup herunterladen</button>
 <form id="backup-restore" aria-labelledby="backup-restore-title">
 <h3 id="backup-restore-title">Backup wiederherstellen</h3>
@@ -573,6 +589,8 @@ try {
 <script>
 let workouts = [];
 let workoutDatabase;
+let workoutLoadError = false;
+let workoutLoad;
 
 function database() {
   if (!workoutDatabase) {
@@ -724,7 +742,10 @@ function showView(name) {
     monthInView = shown.getMonth() + 1;
     renderYear();
   }
-  if (name === 'library') renderLibrary();
+  if (name === 'library') {
+    if (workoutLoadError) loadWorkoutLibrary();
+    renderLibrary();
+  }
   if (name === 'studio') {
     try { updateCategorySuggestions(workouts, categoryAssignments()); }
     catch { updateCategorySuggestions([], {}); }
@@ -887,6 +908,14 @@ function renderLibrary() {
   const cards = byId('library-cards');
   const filter = byId('category-filter');
   cards.replaceChildren();
+  if (workoutLoadError) {
+    cards.textContent = 'Der lokale Workout-Speicher konnte nicht geöffnet werden. Öffne die Bibliothek erneut, um es noch einmal zu versuchen.';
+    return;
+  }
+  if (workoutLoad) {
+    cards.textContent = 'Workouts werden geladen …';
+    return;
+  }
   try {
     const data = workouts;
     const assignments = categoryAssignments();
@@ -960,6 +989,7 @@ function resetStudio(workout) {
   byId('studio-cancel').hidden = !workout;
   byId('studio-date-label').hidden = Boolean(workout);
   byId('studio-status').textContent = '';
+  byId('bulk-status').hidden = true;
   byId('steps').replaceChildren();
   if (workout) {
     byId('workout-title').value = workout.title;
@@ -1056,6 +1086,53 @@ function imageData(file) {
   });
 }
 
+byId('bulk-images').onchange = async event => {
+  const picker = event.currentTarget;
+  const files = [...picker.files];
+  picker.value = '';
+  if (!files.length || studioSaving) return;
+  const settings = ['bulk-duration', 'bulk-rest', 'bulk-reps'].map(byId);
+  if (!settings.every(input => input.reportValidity())) return;
+  const [duration, rest, reps] = settings.map(input => input.value);
+  const status = byId('bulk-status');
+  const form = byId('studio-form');
+  const enabled = [...form.querySelectorAll('input, button')].filter(field => !field.disabled);
+  studioSaving = true;
+  enabled.forEach(field => field.disabled = true);
+  status.hidden = false;
+  status.textContent = 'Übungskarten werden geladen …';
+  const container = byId('steps');
+  const first = container.firstElementChild;
+  const emptyFirst = container.children.length === 1 && !savedSteps.has(first) &&
+    !first.querySelector('.exercise').value.trim() && !first.querySelector('.exercise-image').files.length &&
+    !first.querySelector('.repetitions').value &&
+    [first.querySelector('.duration'), first.querySelector('.rest')].every(input => input.value === input.defaultValue);
+  const cards = [];
+  try {
+    for (const file of files) {
+      let image;
+      try { image = await imageData(file); }
+      catch { continue; }
+      cards.push({
+        name:file.name.replace(/\.[^.]+$/, '').slice(0, 100),
+        image,
+        duration:Number(duration || 40),
+        rest:Number(rest || 0),
+        repetitions:reps ? Number(reps) : undefined
+      });
+    }
+    for (const card of cards) addStep(undefined, card);
+    const added = cards.length;
+    if (added && emptyFirst) first.remove();
+    if (added) studioDirty = true;
+    status.textContent = added + ' von ' + files.length + ' Karten hinzugefügt. ' +
+      (added ? 'Zeiten, Pausen und Wiederholungen kannst du darunter pro Karte anpassen.' : 'Wähle lesbare Bilddateien aus.');
+  } finally {
+    studioSaving = false;
+    enabled.forEach(field => field.disabled = false);
+  }
+};
+
 byId('studio-form').addEventListener('input', () => { studioDirty = true; });
 byId('add-step').onclick = () => {
   addStep();
@@ -1067,6 +1144,7 @@ byId('studio-cancel').onclick = () => {
 };
 byId('studio-form').onsubmit = async event => {
   event.preventDefault();
+  if (studioSaving) return;
   const form = event.currentTarget;
   const status = byId('studio-status');
   const title = byId('workout-title').value.trim();
@@ -1106,10 +1184,11 @@ byId('studio-form').onsubmit = async event => {
       workouts.push(workout);
     }
     resetStudio();
-    if (original) {
-      byId('category-filter').value = '';
+    if (!day) {
+      if (original) byId('category-filter').value = '';
       const message = byId('category-status');
-      message.textContent = 'Änderungen gespeichert.';
+      message.textContent = (original ? 'Änderungen gespeichert.' : 'Workout gespeichert.') +
+        ' Unter Backup kannst du eine Sicherungsdatei herunterladen.';
       message.hidden = false;
     }
     status.textContent = 'Workout in der Bibliothek gespeichert.';
@@ -1272,6 +1351,20 @@ const backupFileInput = byId('backup-file');
 const exportBackupButton = byId('backup-export');
 const importBackupButton = byId('backup-import');
 const backupStatus = byId('backup-status');
+byId('backup-persist').onclick = async () => {
+  const button = byId('backup-persist');
+  button.disabled = true;
+  try {
+    const granted = await navigator.storage?.persist?.();
+    backupStatus.textContent = granted
+      ? 'Lokaler Speicherschutz ist auf diesem Gerät aktiv.'
+      : 'Der Browser hat keinen dauerhaften Speicher zugesagt. Lade für deine Workouts eine Sicherungsdatei herunter.';
+  } catch {
+    backupStatus.textContent = 'Der Speicherschutz konnte nicht aktiviert werden. Du kannst deine Workouts als Sicherungsdatei herunterladen.';
+  } finally {
+    button.disabled = false;
+  }
+};
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isId = value => typeof value === 'string' && value.length > 0;
@@ -1434,13 +1527,20 @@ byId('backup-restore').onsubmit = async event => {
 
 addStep();
 choose(selected);
-workoutStorage('readonly', store => store.getAll()).then(data => {
-  workouts = data;
-  render();
-  if (!byId('library-view').hidden) renderLibrary();
-}).catch(() => {
-  byId('studio-status').textContent = 'Öffne die veröffentlichte Web-App, um Workouts auf diesem Gerät zu speichern.';
-});
+function loadWorkoutLibrary() {
+  if (workoutLoad) return;
+  workoutLoadError = false;
+  workoutLoad = workoutStorage('readonly', store => store.getAll()).then(data => {
+    workouts = data;
+    render();
+  }).catch(() => {
+    workoutLoadError = true;
+  }).finally(() => {
+    workoutLoad = undefined;
+    if (!byId('library-view').hidden) renderLibrary();
+  });
+}
+loadWorkoutLibrary();
 
 </script>
 <script>
