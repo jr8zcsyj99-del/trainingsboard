@@ -117,7 +117,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 #week-view .day{background:#2c4871;border-color:#6583ac}
 #week-view .day[aria-current=date]{border-color:#a7e5ff}
 #week-view .monthbar button{background:#b9dcff;color:#172b4e}
-#week-view #today{background:#d9c6ff}
 #week-view .day-head button:not([aria-pressed=true]){background:#395881;color:#fff;border-color:#94b3da}
 #week-view{max-width:38rem;margin-inline:auto}
 #week-view .week{gap:16px}
@@ -156,7 +155,7 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 @media(max-width:560px){
   #add{grid-template-columns:minmax(0,1fr)}
   #add input,#studio-form input,#plan-date,#entry-category,#category-filter{font-size:16px}
-  #week-view .monthbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:5px}
+  #week-view .monthbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px}
   #week-view .monthbar button{padding-inline:5px}
 }
 @media(max-width:560px){
@@ -185,7 +184,7 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 </header>
 <section id="week-view" aria-label="Trainingswoche">
 <section class="calendar" aria-label="Kalender">
-<div class="monthbar"><button id="prev" aria-label="Vorherige Woche">←</button><h2 id="month"></h2><button id="next" aria-label="Nächste Woche">→</button><button id="today">Heute</button></div>
+<div class="monthbar"><button id="prev" aria-label="Vorherige Woche">←</button><h2 id="month"></h2><button id="next" aria-label="Nächste Woche">→</button></div>
 <p id="week-status" role="status"></p>
 <div class="week" id="week"></div>
 </section>
@@ -520,7 +519,6 @@ for (const [id, step] of [['prev', -1], ['next', 1]]) {
     render();
   };
 }
-byId('today').onclick = () => choose(dateKey(new Date()));
 window.addEventListener('storage', event => {
   if (event.key === key || event.key === null) render();
 });
