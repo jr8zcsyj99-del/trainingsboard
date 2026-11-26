@@ -137,6 +137,12 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #add input[type=date]::-webkit-date-and-time-value{text-align:start}
 #week-view .actions,.step-actions{display:flex;flex-wrap:wrap}
 #week-view .actions button,.step-actions button{flex:1 1 auto;overflow-wrap:anywhere}
+#week-view .video-options{margin-inline-start:auto}
+#week-view .video-options summary{display:grid;place-items:center;width:44px;min-height:44px;margin-inline-start:auto;cursor:pointer;list-style:none;border-radius:8px;color:var(--text);font-size:1.25rem}
+#week-view .video-options summary::-webkit-details-marker{display:none}
+#week-view .video-options summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#week-view .video-options button{display:block;margin-top:4px;min-height:44px}
+
 #player{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #player .playerbar{align-items:start;padding:0}
 #player .playerbar h2{min-width:0;font-size:clamp(.95rem,4vw,1.25rem)}
@@ -487,7 +493,13 @@ function renderCards(cards, sessions, inLibrary = false) {
       remove.textContent = 'Erneut planen';
       actions.append(remove, categoryButton(entry));
     } else {
-      actions.append(remove);
+      const options = document.createElement('details');
+      options.className = 'video-options';
+      const summary = document.createElement('summary');
+      summary.textContent = '⋯';
+      summary.setAttribute('aria-label', 'Optionen für ' + entry.title);
+      options.append(summary, remove);
+      actions.append(options);
     }
     card.append(play,actions);
     cards.append(card);
