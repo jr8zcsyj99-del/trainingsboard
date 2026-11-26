@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="8">
+<meta name="trainingsboard-version" content="9">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -57,6 +57,7 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .circuit{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px}
 .circuit > label{margin-bottom:12px}
 .circuit > button{width:100%}
+.step,.circuit{scroll-margin-top:12px}
 .studio-add-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #add-circuit{border-color:var(--accent)}
 #library-cards .delete-workout{color:#ffd2d9;border-color:#a35b70}
@@ -243,6 +244,10 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <section id="studio-view" aria-labelledby="studio-title" hidden>
 <form id="studio-form" class="studio">
 <h2 id="studio-title">Workout-Studio</h2>
+<div class="studio-add-actions">
+<button type="button" id="add-step">Einzelne Übung hinzufügen</button>
+<button type="button" id="add-circuit">Rundenblock hinzufügen</button>
+</div>
 <label>Workout-Titel<input id="workout-title" placeholder="Zum Beispiel Core fürs Rennrad" required maxlength="120"></label>
 <label>Kategorie <input id="workout-category" list="training-categories" maxlength="50" placeholder="Wählen oder eingeben"></label>
 <datalist id="training-categories"></datalist>
@@ -258,10 +263,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <p id="bulk-status" role="status" hidden></p>
 </details>
 <div id="steps"></div>
-<div class="studio-add-actions">
-<button type="button" id="add-step">Einzelne Übung hinzufügen</button>
-<button type="button" id="add-circuit">Rundenblock hinzufügen</button>
-</div>
 <label id="studio-date-label">Gleich einplanen (optional)<input id="workout-date" type="date"></label>
 <button id="studio-save" type="submit" class="primary">Workout speichern</button>
 <button id="studio-cancel" type="button" hidden>Bearbeiten abbrechen</button>
@@ -1262,19 +1263,32 @@ async function importExerciseCards(picker, status, target) {
 }
 
 byId('bulk-images').onchange = event => importExerciseCards(event.currentTarget, byId('bulk-status'));
+function showNewStudioItem(item) {
+  item.tabIndex = -1;
+  item.focus({preventScroll:true});
+  item.scrollIntoView({block:'start'});
+}
+
 byId('add-circuit').onclick = () => {
   if (studioSaving) return;
   const container = byId('steps');
   if (isOnlyEmptyStep(container)) container.firstElementChild.remove();
   const rows = addCircuit(newEntryId(), 2);
-  addStep(undefined, undefined, rows).querySelector('.exercise').focus();
+  addStep(undefined, undefined, rows);
+  showNewStudioItem(rows.parentElement);
   studioDirty = true;
 };
 
 byId('studio-form').addEventListener('input', () => { studioDirty = true; });
 byId('add-step').onclick = () => {
-  addStep();
-  studioDirty = true;
+  if (studioSaving) return;
+  const container = byId('steps');
+  if (isOnlyEmptyStep(container)) {
+    showNewStudioItem(container.firstElementChild);
+  } else {
+    showNewStudioItem(addStep());
+    studioDirty = true;
+  }
 };
 byId('studio-cancel').onclick = () => {
   resetStudio();
