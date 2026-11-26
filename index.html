@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="9">
+<meta name="trainingsboard-version" content="10">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -254,7 +254,7 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <details class="bulk-cards" open>
 <summary>Übungskarten gesammelt hinzufügen</summary>
 <div class="step-times">
-<label>Zeit je Karte (Sek.)<input id="bulk-duration" type="number" min="1" max="3600" value="40"></label>
+<label>Zeit je Karte (Sek., optional)<input id="bulk-duration" type="number" min="1" max="3600" value="40"></label>
 <label>Pause danach (Sek.)<input id="bulk-rest" type="number" min="0" max="3600" value="20"></label>
 <label>Wiederholungen<input id="bulk-reps" type="number" min="1" max="999" placeholder="Optional"></label>
 </div>
@@ -306,7 +306,7 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <label>Name<input class="exercise" maxlength="100" placeholder="Zum Beispiel Seitstütz"></label>
 <label><span class="exercise-image-label">Screenshot oder Bild</span><input class="exercise-image" type="file" accept="image/*" required></label>
 <div class="step-times">
-<label>Übung (Sek.)<input class="duration" type="number" min="1" max="3600" value="40" required></label>
+<label>Übungszeit (Sek., optional)<input class="duration" type="number" min="1" max="3600" value="40"></label>
 <label>Pause nach dem Satz (Sek.)<input class="rest" type="number" min="0" max="3600" value="20" required></label>
 </div>
 <div class="step-times">
@@ -1155,7 +1155,7 @@ function addStep(source, savedStep = savedSteps.get(source), container = source?
   if (savedStep) {
     savedSteps.set(row, savedStep);
     row.querySelector('.exercise').value = savedStep.name;
-    row.querySelector('.duration').value = savedStep.duration;
+    row.querySelector('.duration').value = savedStep.duration ?? '';
     row.querySelector('.rest').value = savedStep.rest;
     row.querySelector('.repetitions').value = savedStep.repetitions ?? '';
     row.querySelector('.sets').value = savedStep.sets ?? 1;
@@ -1226,6 +1226,11 @@ async function importExerciseCards(picker, status, target) {
   if (!target) settings.push(byId('bulk-rounds'));
   if (!settings.every(input => input.reportValidity())) return;
   const [duration, rest, reps, rounds] = settings.map(input => input.value);
+  if (!duration && !reps) {
+    status.hidden = false;
+    status.textContent = 'Gib für die Bilder eine Zeit oder Wiederholungen ein.';
+    return;
+  }
   const form = byId('studio-form');
   const enabled = [...form.querySelectorAll('input, button')].filter(field => !field.disabled);
   studioSaving = true;
@@ -1244,7 +1249,7 @@ async function importExerciseCards(picker, status, target) {
       cards.push({
         name:'',
         image,
-        duration:Number(duration || 40),
+        duration:duration ? Number(duration) : undefined,
         rest:Number(rest || 0),
         repetitions:reps ? Number(reps) : undefined
       });
@@ -1318,6 +1323,12 @@ byId('studio-form').onsubmit = async event => {
     });
     for (const {row, circuit} of entries) {
       const repetitions = row.querySelector('.repetitions').value;
+      const duration = row.querySelector('.duration').value;
+      if (!duration && !repetitions) {
+        row.querySelector('.duration').scrollIntoView({block:'center'});
+        status.textContent = 'Gib für jede Übung eine Zeit oder Wiederholungen ein.';
+        return;
+      }
       const file = row.querySelector('.exercise-image').files[0];
       const savedStep = savedSteps.get(row);
       steps.push({
@@ -1327,7 +1338,7 @@ byId('studio-form').onsubmit = async event => {
         circuitId:circuit?.id,
         circuitRounds:circuit ? Number(circuit.input.value) : undefined,
         name:row.querySelector('.exercise').value.trim(),
-        duration:Number(row.querySelector('.duration').value),
+        duration:duration ? Number(duration) : undefined,
         rest:Number(row.querySelector('.rest').value),
         image:file || !savedStep ? await imageData(file) : savedStep.image
       });
@@ -1402,7 +1413,7 @@ function workoutSignal(notes) {
 
 function selectWorkoutPhase(index) {
   playback.index = index;
-  playback.remaining = playback.phases[index].seconds * 1000;
+  playback.remaining = (playback.phases[index].seconds ?? Infinity) * 1000;
   playback.deadline = Date.now() + playback.remaining;
   playback.lastCountdown = undefined;
   updateWorkoutPlayer();
@@ -1421,7 +1432,7 @@ function updateWorkoutPlayer() {
         workoutPlayer.close();
         return;
       }
-      playback.deadline += nextPhase.seconds * 1000;
+      playback.deadline += (nextPhase.seconds ?? Infinity) * 1000;
       playback.lastCountdown = undefined;
     }
     if (endedPhase) workoutSignal(endedPhase.rest ? [660, 880] : [880, 660]);
@@ -1444,14 +1455,19 @@ function updateWorkoutPlayer() {
     byId('fewer-reps').disabled = repetitions === 0;
     byId('more-reps').disabled = repetitions === 999;
   }
-  byId('timer').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  const timer = byId('timer');
+  timer.hidden = phase.seconds === undefined;
+  if (!timer.hidden) timer.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   workoutPlayer.dataset.rest = String(Boolean(phase.rest));
   workoutPlayer.dataset.warning = String(seconds <= 5);
   if (!playback.paused && !endedPhase && !phase.rest && seconds <= 5 && seconds !== playback.lastCountdown) {
     if (workoutSignal([740])) playback.lastCountdown = seconds;
   }
   byId('previous-workout').disabled = playback.index === 0;
-  byId('next-workout').disabled = playback.index === playback.phases.length - 1;
+  const nextButton = byId('next-workout');
+  const last = playback.index === playback.phases.length - 1;
+  nextButton.disabled = last && phase.seconds !== undefined;
+  nextButton.textContent = last && phase.seconds === undefined ? 'Fertig' : 'Weiter';
   const image = byId('phase-image');
   image.hidden = !phase.image;
   const imageLabel = phase.name || 'Übungskarte';
@@ -1486,7 +1502,7 @@ function startWorkout(workout) {
       : [active];
   });
   if (!phases.length) return;
-  playback = {phases, index:0, remaining:phases[0].seconds * 1000, paused:true};
+  playback = {phases, index:0, remaining:(phases[0].seconds ?? Infinity) * 1000, paused:true};
   workoutPlayer.setAttribute('aria-label', workout.title || 'Workout-Player');
   byId('pause-workout').textContent = 'Start';
   workoutPlayer.showModal();
@@ -1517,7 +1533,15 @@ for (const [id, change] of [['fewer-reps', -1], ['more-reps', 1]]) {
 }
 
 byId('previous-workout').onclick = () => selectWorkoutPhase(playback.index - 1);
-byId('next-workout').onclick = () => selectWorkoutPhase(playback.index + 1);
+byId('next-workout').onclick = () => {
+  const phase = playback.phases[playback.index];
+  if (phase.seconds === undefined && !playback.paused) workoutSignal([880, 660]);
+  if (playback.index < playback.phases.length - 1) {
+    selectWorkoutPhase(playback.index + 1);
+  } else if (phase.seconds === undefined) {
+    workoutPlayer.close();
+  }
+};
 byId('stop-workout').onclick = () => {
   playback.paused = true;
   byId('pause-workout').textContent = 'Start';
@@ -1563,7 +1587,8 @@ function validateBackup(data) {
     list.every(item => isRecord(item) && isId(item.id) && validItem(item)) &&
     new Set(list.map(item => item.id)).size === list.length;
   const validStep = step => isRecord(step) && typeof step.name === 'string' &&
-    Number.isInteger(step.duration) && step.duration >= 1 && step.duration <= 3600 &&
+    (step.duration === undefined ? step.repetitions !== undefined :
+      (Number.isInteger(step.duration) && step.duration >= 1 && step.duration <= 3600)) &&
     Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 3600 &&
     (step.circuitId === undefined ? step.circuitRounds === undefined :
       (isId(step.circuitId) && Number.isInteger(step.circuitRounds) && step.circuitRounds >= 1 && step.circuitRounds <= 30)) &&
