@@ -427,21 +427,6 @@ function render() {
   if (!byId('year-view').hidden) renderYear(data);
 }
 
-function completionButton(entry) {
-  const button = document.createElement('button');
-  const completed = entry.completed === true;
-  button.textContent = completed ? '✓ Erledigt' : 'Als erledigt markieren';
-  button.setAttribute('aria-label', 'Training erledigt');
-  button.setAttribute('aria-pressed', String(completed));
-  button.onclick = () => {
-    const index = [...byId('week').querySelectorAll('button[aria-label="Training erledigt"]')].indexOf(button);
-    if (change(items => items.map(item => item.id === entry.id ? {...item, completed: !completed} : item))) {
-      byId('week').querySelectorAll('button[aria-label="Training erledigt"]')[index]?.focus();
-    }
-  };
-  return button;
-}
-
 function renderCards(cards, sessions, inLibrary = false) {
   for (const entry of sessions) {
     if (entry.workoutId) {
@@ -450,7 +435,6 @@ function renderCards(cards, sessions, inLibrary = false) {
         const card = workoutCard(workout, () => {
           if (confirm('Workout aus diesem Tag entfernen?')) change(items => items.filter(item => item.id !== entry.id));
         });
-        card.querySelector('.actions').append(completionButton(entry));
         cards.append(card);
       }
       continue;
@@ -484,12 +468,6 @@ function renderCards(cards, sessions, inLibrary = false) {
     play.onclick = () => openPlayer(entry);
     const actions = document.createElement('div');
     actions.className = 'actions';
-    const rename = document.createElement('button');
-    rename.textContent = 'Titel ändern';
-    rename.onclick = () => {
-      const title = prompt('Videotitel', entry.title)?.trim();
-      if (title) change(items => items.map(item => item.id === entry.id ? {...item, title, customTitle:true} : item));
-    };
     const remove = document.createElement('button');
     remove.textContent = 'Entfernen';
     remove.onclick = () => {
@@ -509,7 +487,7 @@ function renderCards(cards, sessions, inLibrary = false) {
       remove.textContent = 'Erneut planen';
       actions.append(remove, categoryButton(entry));
     } else {
-      actions.append(completionButton(entry), rename, remove);
+      actions.append(remove);
     }
     card.append(play,actions);
     cards.append(card);
