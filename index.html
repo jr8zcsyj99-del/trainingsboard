@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
+<!-- Increment this version when publishing changes so installed web apps can detect them. -->
+<meta name="trainingsboard-version" content="1">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -43,7 +45,7 @@ article{background:#172c57;border-color:#4a6497}.title{padding:12px 12px 8px;lin
 [hidden]{display:none!important}
 main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
-.board-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#101d36ec;border-top:1px solid #405887;backdrop-filter:blur(20px)}
+.board-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#101d36ec;border-top:1px solid #405887;backdrop-filter:blur(20px)}
 .board-nav button{border-color:transparent;background:transparent}
 .studio{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
 .step{min-width:0;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:#10204088}
@@ -74,7 +76,6 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #tab-week{--tab-color:#a5dcff}
 #tab-library{--tab-color:#d8c4ff}
 #tab-studio{--tab-color:#a6edce}
-#tab-backup{--tab-color:#ffe0a3}
 #backup-view{max-width:38rem;margin-inline:auto}
 #backup-restore{grid-template-columns:minmax(0,1fr);margin:16px 0 0;box-shadow:none}
 #backup-restore h3{margin:0;font-size:1rem}
@@ -93,6 +94,8 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 .board-heading-actions{display:flex;flex:none;align-items:center;gap:6px}
 .board-heading-actions button{display:grid;place-items:center;min-width:44px;color:#142442}
 #tab-year{background:#9dd8ff;border-color:#9dd8ff}
+#app-update{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:16px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#16294a}
+#app-update a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 #header-backup{background:#ffe0a3;border-color:#ffe0a3;padding-inline:8px;font-size:.8rem;font-weight:700}
 .board-heading-actions button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #213557}
 @media(max-width:380px){.board-heading h1{font-size:clamp(1.45rem,7.4vw,2rem)}}
@@ -196,6 +199,10 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <button id="header-backup" type="button" aria-pressed="false" aria-controls="backup-view">Backup</button>
 </div>
 </header>
+<div id="app-update" hidden>
+<span role="status">Eine neue Version ist verfügbar.</span>
+<a id="app-update-link">Jetzt aktualisieren</a>
+</div>
 <section id="week-view" aria-label="Trainingswoche">
 <section class="calendar" aria-label="Kalender">
 <div class="monthbar"><button id="prev" aria-label="Vorherige Woche">←</button><h2 id="month"></h2><button id="next" aria-label="Nächste Woche">→</button></div>
@@ -258,7 +265,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <button id="tab-week" aria-pressed="true">Woche</button>
 <button id="tab-library" aria-pressed="false">Bibliothek</button>
 <button id="tab-studio" aria-pressed="false">Studio</button>
-<button id="tab-backup" aria-pressed="false" aria-controls="backup-view">Backup</button>
 </nav>
 </main>
 <template id="step-template">
@@ -710,9 +716,9 @@ byId('month-back').onclick = () => {
 function showView(name) {
   for (const view of ['week','year','library','studio','backup']) {
     byId(view + '-view').hidden = view !== name;
-    byId('tab-' + view).setAttribute('aria-pressed', String(view === name));
+    const button = byId(view === 'backup' ? 'header-backup' : 'tab-' + view);
+    button.setAttribute('aria-pressed', String(view === name));
   }
-  byId('header-backup').setAttribute('aria-pressed', String(name === 'backup'));
   if (name === 'year') {
     yearInView = shown.getFullYear();
     monthInView = shown.getMonth() + 1;
@@ -726,7 +732,7 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-for (const view of ['week','year','library','studio','backup']) {
+for (const view of ['week','year','library','studio']) {
   byId('tab-' + view).onclick = () => showView(view);
 }
 
@@ -1294,6 +1300,40 @@ workoutStorage('readonly', store => store.getAll()).then(data => {
   byId('studio-status').textContent = 'Öffne die veröffentlichte Web-App, um Workouts auf diesem Gerät zu speichern.';
 });
 
+</script>
+<script>
+if ((navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) &&
+    (location.protocol === 'https:' || location.protocol === 'http:')) {
+  const versionSelector = 'meta[name="trainingsboard-version"]';
+  const currentVersion = Number(document.querySelector(versionSelector).content);
+  const updateNotice = byId('app-update');
+  let checkingForUpdate = false;
+
+  async function checkForAppUpdate() {
+    if (checkingForUpdate || !updateNotice.hidden || document.visibilityState !== 'visible') return;
+    checkingForUpdate = true;
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('_tb_update', String(Date.now()));
+      const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(8000)});
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const nextVersion = Number(page.querySelector(versionSelector)?.content);
+      if (nextVersion > currentVersion) {
+        byId('app-update-link').href = url.href;
+        updateNotice.hidden = false;
+      }
+    } catch {
+      // The existing app stays usable if the connection is unavailable.
+    } finally {
+      checkingForUpdate = false;
+    }
+  }
+
+  window.addEventListener('pageshow', checkForAppUpdate);
+  document.addEventListener('visibilitychange', checkForAppUpdate);
+  checkForAppUpdate();
+}
 </script>
 </body>
 </html>
