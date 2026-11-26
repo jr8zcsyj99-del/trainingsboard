@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="1">
+<meta name="trainingsboard-version" content="2">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -68,6 +68,10 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .workout-top h2{margin:0;font-size:1rem;overflow-wrap:anywhere;min-width:0}
 .workout-controls{bottom:0;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:6px;background:#050a17a8}
 .workout-controls h2{margin:0;font-size:1rem;color:white}
+.workout-metrics,.workout-reps{display:flex;align-items:center;justify-content:center;gap:6px}
+.workout-metrics{flex-wrap:wrap;gap:4px 12px}
+.workout-reps button{min-width:44px}
+#reps-output{min-width:5ch;font-variant-numeric:tabular-nums}
 .workout-buttons{display:flex;justify-content:center;gap:5px}
 #workout-player button{min-height:44px;padding:6px 8px;background:#1a2b46b8;color:white;font-size:.85rem}
 #workout-player[data-rest="true"] .workout-controls{background:#092e37e0}
@@ -276,7 +280,8 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <label>Übung (Sek.)<input class="duration" type="number" min="1" max="3600" value="40" required></label>
 <label>Pause bis zur nächsten Übung (Sek.)<input class="rest" type="number" min="0" max="3600" value="20" required></label>
 </div>
-<div class="step-actions"><button type="button" class="up">Hoch</button><button type="button" class="down">Runter</button><button type="button" class="delete">Löschen</button></div>
+<label>Wiederholungen (optional)<input class="repetitions" type="number" inputmode="numeric" min="1" max="999" placeholder="Zum Beispiel 12"></label>
+<div class="step-actions"><button type="button" class="duplicate">Duplizieren</button><button type="button" class="up">Hoch</button><button type="button" class="down">Runter</button><button type="button" class="delete">Löschen</button></div>
 </fieldset>
 </template>
 <dialog id="category-dialog" aria-labelledby="category-title">
@@ -306,7 +311,14 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <div class="workout-top"><h2 id="workout-playing"></h2><button id="close-workout" autofocus>Übersicht</button></div>
 <div class="workout-controls">
 <h2 id="phase" aria-live="polite"></h2>
+<div class="workout-metrics">
 <output id="timer" aria-live="off"></output>
+<div id="workout-reps" class="workout-reps" role="group" aria-label="Wiederholungen für dieses Training anpassen" hidden>
+<button id="fewer-reps" type="button" aria-label="Eine Wiederholung weniger">−</button>
+<output id="reps-output" aria-live="polite"></output>
+<button id="more-reps" type="button" aria-label="Eine Wiederholung mehr">+</button>
+</div>
+</div>
 <div class="workout-buttons">
 <button id="previous-workout">Zurück</button>
 <button id="pause-workout">Play</button>
@@ -915,7 +927,7 @@ function renderLibrary() {
   }
 }
 
-function addStep() {
+function addStep(source) {
   const container = byId('steps');
   const row = byId('step-template').content.firstElementChild.cloneNode(true);
   for (const [action, direction] of [['up', -1], ['down', 1]]) {
@@ -924,10 +936,20 @@ function addStep() {
       if (sibling) container.insertBefore(direction === -1 ? row : sibling, direction === -1 ? sibling : row);
     };
   }
+  row.querySelector('.duplicate').onclick = () => addStep(row).querySelector('.exercise').focus();
   row.querySelector('.delete').onclick = () => {
     if (container.children.length > 1) row.remove();
   };
-  container.append(row);
+  if (source) {
+    for (const field of ['.exercise', '.duration', '.rest', '.repetitions']) {
+      row.querySelector(field).value = source.querySelector(field).value;
+    }
+    row.querySelector('.exercise-image').files = source.querySelector('.exercise-image').files;
+    source.after(row);
+  } else {
+    container.append(row);
+  }
+  return row;
 }
 
 function imageData(file) {
@@ -960,7 +982,7 @@ function imageData(file) {
   });
 }
 
-byId('add-step').onclick = addStep;
+byId('add-step').onclick = () => addStep();
 byId('studio-form').onsubmit = async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -977,7 +999,9 @@ byId('studio-form').onsubmit = async event => {
   try {
     const steps = [];
     for (const row of byId('steps').children) {
+      const repetitions = row.querySelector('.repetitions').value;
       steps.push({
+        ...(repetitions ? {repetitions:Number(repetitions)} : {}),
         name:row.querySelector('.exercise').value.trim() || 'Übung ' + (steps.length + 1),
         duration:Number(row.querySelector('.duration').value),
         rest:Number(row.querySelector('.rest').value),
@@ -1068,6 +1092,15 @@ function updateWorkoutPlayer() {
   const phase = playback.phases[playback.index];
   const left = playback.paused ? playback.remaining : playback.deadline - now;
   const seconds = Math.ceil(left / 1000);
+  byId('workout-reps').hidden = Boolean(phase.rest);
+  if (!phase.rest) {
+    const repetitions = phase.repetitions ?? 0;
+    const text = (repetitions || '–') + ' Wdh.';
+    const output = byId('reps-output');
+    if (output.textContent !== text) output.textContent = text;
+    byId('fewer-reps').disabled = repetitions === 0;
+    byId('more-reps').disabled = repetitions === 999;
+  }
   byId('timer').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   workoutPlayer.dataset.rest = String(Boolean(phase.rest));
   workoutPlayer.dataset.warning = String(seconds <= 5);
@@ -1085,7 +1118,7 @@ function updateWorkoutPlayer() {
 
 function startWorkout(workout) {
   const phases = workout.steps.flatMap((step, index) => {
-    const exercise = {name:step.name, image:step.image, seconds:step.duration};
+    const exercise = {name:step.name, image:step.image, seconds:step.duration, repetitions:step.repetitions};
     return step.rest && index < workout.steps.length - 1
       ? [exercise, {name:'Pause · als Nächstes ' + workout.steps[index + 1].name, seconds:step.rest, rest:true, image:workout.steps[index + 1].image}]
       : [exercise];
@@ -1112,6 +1145,15 @@ byId('pause-workout').onclick = () => {
   byId('pause-workout').textContent = playback.paused ? 'Play' : 'Pause';
   updateWorkoutPlayer();
 };
+for (const [id, change] of [['fewer-reps', -1], ['more-reps', 1]]) {
+  byId(id).onclick = () => {
+    const phase = playback?.phases[playback.index];
+    if (!phase || phase.rest) return;
+    phase.repetitions = Math.min(999, Math.max(0, (phase.repetitions ?? 0) + change));
+    updateWorkoutPlayer();
+  };
+}
+
 byId('previous-workout').onclick = () => selectWorkoutPhase(playback.index - 1);
 byId('next-workout').onclick = () => selectWorkoutPhase(playback.index + 1);
 byId('stop-workout').onclick = () => {
@@ -1147,6 +1189,8 @@ function validateBackup(data) {
   const validStep = step => isRecord(step) && typeof step.name === 'string' &&
     Number.isInteger(step.duration) && step.duration >= 1 && step.duration <= 3600 &&
     Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 3600 &&
+    (step.repetitions === undefined ||
+      (Number.isInteger(step.repetitions) && step.repetitions >= 1 && step.repetitions <= 999)) &&
     typeof step.image === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(step.image);
   if (!isRecord(data) || data.type !== backupType || data.version !== 1 ||
       !validList(data.calendar, entry => isDay(entry.day) && (entry.workoutId
