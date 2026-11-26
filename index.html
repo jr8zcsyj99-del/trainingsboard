@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TrainingsBOARD</title>
 <!-- Increment this version when publishing changes so installed web apps can detect them. -->
-<meta name="trainingsboard-version" content="3">
+<meta name="trainingsboard-version" content="4">
 <meta name="theme-color" content="#0b142b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TrainingsBOARD">
@@ -57,26 +57,19 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 .workout-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#102040}
 #plan-dialog{inset:0;margin:auto;width:min(92%,420px);height:max-content;background:transparent;padding:0}
 #plan-dialog::backdrop{background:#040918bd}#plan-form{background:#192e59;margin:0}
-#workout-player{background:#0b142b;text-align:center}#phase-image{flex:1;width:100%;min-height:0;object-fit:contain}
-#timer{font-size:clamp(2.7rem,12vw,5rem);font-variant-numeric:tabular-nums;color:#9dd8ff;line-height:1.1}
-#workout-player #phase{margin-top:auto;color:#ffacd9}#pause-workout{background:#9dd8ff;color:#0b142b;font-weight:700}
-
-#workout-player[open]{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;display:grid;place-items:center;overflow:hidden}
-.workout-screen{position:relative;height:min(100dvh,177.7778vw);aspect-ratio:9/16;max-width:100%;background:#0b142b;overflow:hidden}
-#phase-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.workout-top,.workout-controls{position:absolute;inset-inline:0;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.workout-top{top:0;padding-top:max(10px,env(safe-area-inset-top));background:#050a17a8}
-.workout-top h2{margin:0;font-size:1rem;overflow-wrap:anywhere;min-width:0}
-.workout-controls{bottom:0;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:6px;background:#050a17a8}
-.workout-controls h2{margin:0;font-size:1rem;color:white}
-.workout-metrics,.workout-reps{display:flex;align-items:center;justify-content:center;gap:6px}
-.workout-metrics{flex-wrap:wrap;gap:4px 12px}
-.workout-reps button{min-width:44px}
-#reps-output{min-width:5ch;font-variant-numeric:tabular-nums}
-.workout-buttons{display:flex;justify-content:center;gap:5px}
-#workout-player button{min-height:44px;padding:6px 8px;background:#1a2b46b8;color:white;font-size:.85rem}
-#workout-player[data-rest="true"] .workout-controls{background:#092e37e0}
+#workout-player{background:#0b142b;text-align:center}
+#workout-player[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;padding:0}
+.workout-controls{padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));background:#131f38;display:grid;gap:4px}
+#phase-image{width:100%;height:100%;min-height:0;object-fit:contain;padding-bottom:env(safe-area-inset-bottom)}
+#timer{font-size:1.5rem;font-variant-numeric:tabular-nums;color:#9dd8ff;line-height:1.1}
+.workout-metrics,.workout-reps,.workout-buttons{display:flex;align-items:center;justify-content:center;gap:5px}
+.workout-metrics{gap:12px}
+#reps-output{min-width:3ch;font-variant-numeric:tabular-nums}
+#workout-player button{min-width:44px;min-height:44px;padding:4px 8px;background:#1a2b46;color:white;font-size:.85rem}
+#workout-player #pause-workout{background:#9dd8ff;color:#0b142b;font-weight:700}
+#workout-player[data-rest="true"] .workout-controls{background:#092e37}
 #workout-player[data-warning="true"] #timer{color:#ffd068}
+@media(orientation:landscape){.workout-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}}
 .board-nav{background:#16294aef;border-top-color:#6683b3}
 #tab-week{--tab-color:#a5dcff}
 #tab-library{--tab-color:#d8c4ff}
@@ -186,10 +179,6 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 }
 #plan-dialog,#category-dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
 #category-form>div{display:flex;flex-wrap:wrap;gap:8px}
-@media(orientation:landscape) and (max-height:550px){
-  #workout-player[open]{grid-template-columns:minmax(0,1fr)}
-  .workout-screen{width:100%;height:100%;aspect-ratio:auto}
-}
 </style>
 </head>
 <body>
@@ -307,29 +296,25 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <p id="plan-status" role="status"></p>
 </form>
 </dialog>
-<dialog id="workout-player" aria-labelledby="workout-playing">
-<button class="board-home" type="button" aria-label="TrainingsBOARD – Startseite">Trainings<span>BOARD</span></button>
-<div class="workout-screen">
-<img id="phase-image" alt="" hidden>
-<div class="workout-top"><h2 id="workout-playing"></h2><button id="close-workout" autofocus>Übersicht</button></div>
+<dialog id="workout-player" aria-label="Workout-Player">
 <div class="workout-controls">
-<h2 id="phase" aria-live="polite"></h2>
+<div class="workout-buttons">
+<button id="previous-workout" type="button" aria-label="Zurück">←</button>
+<button id="pause-workout" type="button" autofocus>Start</button>
+<button id="stop-workout" type="button">Stopp</button>
+<button id="next-workout" type="button">Weiter</button>
+<button id="close-workout" type="button" aria-label="Workout schließen">✕</button>
+</div>
 <div class="workout-metrics">
-<output id="timer" aria-live="off"></output>
+<output id="timer" aria-label="Verbleibende Zeit" aria-live="off"></output>
 <div id="workout-reps" class="workout-reps" role="group" aria-label="Wiederholungen für dieses Training anpassen" hidden>
 <button id="fewer-reps" type="button" aria-label="Eine Wiederholung weniger">−</button>
-<output id="reps-output" aria-live="polite"></output>
+<output id="reps-output" aria-label="Wiederholungen" aria-live="polite"></output>
 <button id="more-reps" type="button" aria-label="Eine Wiederholung mehr">+</button>
 </div>
 </div>
-<div class="workout-buttons">
-<button id="previous-workout">Zurück</button>
-<button id="pause-workout">Play</button>
-<button id="stop-workout">Stopp</button>
-<button id="next-workout">Weiter</button>
 </div>
-</div>
-</div>
+<img id="phase-image" alt="" hidden>
 </dialog>
 <script>
 const byId = id => document.getElementById(id);
@@ -1162,7 +1147,7 @@ function enableWorkoutAudio() {
 }
 
 function workoutSignal(notes) {
-  if (workoutAudio?.state !== 'running') return;
+  if (workoutAudio?.state !== 'running') return false;
   notes.forEach((frequency, index) => {
     const time = workoutAudio.currentTime + index * 0.16;
     const tone = workoutAudio.createOscillator();
@@ -1174,32 +1159,34 @@ function workoutSignal(notes) {
     tone.start(time);
     tone.stop(time + 0.14);
   });
+  return true;
 }
 
 function selectWorkoutPhase(index) {
   playback.index = index;
   playback.remaining = playback.phases[index].seconds * 1000;
   playback.deadline = Date.now() + playback.remaining;
-  playback.warned = false;
+  playback.lastCountdown = undefined;
   updateWorkoutPlayer();
 }
 
 function updateWorkoutPlayer() {
   if (!playback || !workoutPlayer.open) return;
   const now = Date.now();
+  let endedPhase;
   if (!playback.paused) {
     while (now >= playback.deadline) {
-      playback.index++;
-      const phase = playback.phases[playback.index];
-      if (!phase) {
-        workoutSignal([660, 880]);
+      endedPhase = playback.phases[playback.index++];
+      const nextPhase = playback.phases[playback.index];
+      if (!nextPhase) {
+        workoutSignal([880, 660]);
         workoutPlayer.close();
         return;
       }
-      playback.deadline += phase.seconds * 1000;
-      playback.warned = false;
-      if (now < playback.deadline) workoutSignal(phase.rest ? [440, 330] : [550, 820]);
+      playback.deadline += nextPhase.seconds * 1000;
+      playback.lastCountdown = undefined;
     }
+    if (endedPhase) workoutSignal(endedPhase.rest ? [660, 880] : [880, 660]);
   }
   const phase = playback.phases[playback.index];
   const left = playback.paused ? playback.remaining : playback.deadline - now;
@@ -1207,7 +1194,7 @@ function updateWorkoutPlayer() {
   byId('workout-reps').hidden = Boolean(phase.rest);
   if (!phase.rest) {
     const repetitions = phase.repetitions ?? 0;
-    const text = (repetitions || '–') + ' Wdh.';
+    const text = String(repetitions || '–');
     const output = byId('reps-output');
     if (output.textContent !== text) output.textContent = text;
     byId('fewer-reps').disabled = repetitions === 0;
@@ -1216,15 +1203,14 @@ function updateWorkoutPlayer() {
   byId('timer').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   workoutPlayer.dataset.rest = String(Boolean(phase.rest));
   workoutPlayer.dataset.warning = String(seconds <= 5);
-  if (byId('phase').textContent !== phase.name) byId('phase').textContent = phase.name;
-  if (!playback.paused && !playback.warned && seconds <= 5) {
-    playback.warned = true;
-    workoutSignal([phase.rest ? 520 : 740]);
+  if (!playback.paused && !endedPhase && !phase.rest && seconds <= 5 && seconds !== playback.lastCountdown) {
+    if (workoutSignal([740])) playback.lastCountdown = seconds;
   }
   byId('previous-workout').disabled = playback.index === 0;
   byId('next-workout').disabled = playback.index === playback.phases.length - 1;
   const image = byId('phase-image');
   image.hidden = !phase.image;
+  if (image.alt !== phase.name) image.alt = phase.name;
   if (phase.image && image.getAttribute('src') !== phase.image) image.src = phase.image;
 }
 
@@ -1237,8 +1223,8 @@ function startWorkout(workout) {
   });
   if (!phases.length) return;
   playback = {phases, index:0, remaining:phases[0].seconds * 1000, paused:true};
-  byId('workout-playing').textContent = workout.title;
-  byId('pause-workout').textContent = 'Play';
+  workoutPlayer.setAttribute('aria-label', workout.title || 'Workout-Player');
+  byId('pause-workout').textContent = 'Start';
   workoutPlayer.showModal();
   updateWorkoutPlayer();
   ticker = setInterval(updateWorkoutPlayer, 200);
@@ -1254,7 +1240,7 @@ byId('pause-workout').onclick = () => {
     playback.remaining = Math.max(0, playback.deadline - now);
   }
   playback.paused = !playback.paused;
-  byId('pause-workout').textContent = playback.paused ? 'Play' : 'Pause';
+  byId('pause-workout').textContent = playback.paused ? 'Start' : 'Pause';
   updateWorkoutPlayer();
 };
 for (const [id, change] of [['fewer-reps', -1], ['more-reps', 1]]) {
@@ -1270,7 +1256,7 @@ byId('previous-workout').onclick = () => selectWorkoutPhase(playback.index - 1);
 byId('next-workout').onclick = () => selectWorkoutPhase(playback.index + 1);
 byId('stop-workout').onclick = () => {
   playback.paused = true;
-  byId('pause-workout').textContent = 'Play';
+  byId('pause-workout').textContent = 'Start';
   selectWorkoutPhase(0);
 };
 byId('close-workout').onclick = () => workoutPlayer.close();
