@@ -43,7 +43,7 @@ article{background:#172c57;border-color:#4a6497}.title{padding:12px 12px 8px;lin
 [hidden]{display:none!important}
 main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
-.board-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#101d36ec;border-top:1px solid #405887;backdrop-filter:blur(20px)}
+.board-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#101d36ec;border-top:1px solid #405887;backdrop-filter:blur(20px)}
 .board-nav button{border-color:transparent;background:transparent}
 .studio{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
 .step{min-width:0;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:#10204088}
@@ -74,6 +74,13 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #tab-week{--tab-color:#a5dcff}
 #tab-library{--tab-color:#d8c4ff}
 #tab-studio{--tab-color:#a6edce}
+#tab-backup{--tab-color:#ffe0a3}
+#backup-view{max-width:38rem;margin-inline:auto}
+#backup-restore{grid-template-columns:minmax(0,1fr);margin:16px 0 0;box-shadow:none}
+#backup-restore h3{margin:0;font-size:1rem}
+#backup-restore input{padding:8px;min-width:0;font-size:16px}
+#backup-status{margin:12px 0 0}
+#backup-status:empty{display:none}
 .board-nav button{background:var(--tab-color);border-color:var(--tab-color);color:#142442;padding:5px 2px;font-size:clamp(.68rem,2.9vw,.95rem);line-height:1.15}
 .board-nav button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #213557;font-weight:750}
 .year-header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;text-align:center}
@@ -228,10 +235,23 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 <p id="studio-status" role="status"></p>
 </form>
 </section>
+<section id="backup-view" class="calendar" aria-labelledby="backup-title" hidden>
+<h2 id="backup-title">Datensicherung</h2>
+<p>Speichere deinen Kalender mit YouTube-Links und deine Studio-Workouts mit Übungsbildern in einer Datei.</p>
+<button id="backup-export" class="primary" type="button">Backup herunterladen</button>
+<form id="backup-restore" aria-labelledby="backup-restore-title">
+<h3 id="backup-restore-title">Backup wiederherstellen</h3>
+<label>Sicherungsdatei auswählen<input id="backup-file" type="file" accept=".json,application/json" required></label>
+<button id="backup-import" type="submit">Backup einlesen</button>
+</form>
+<p>Beim Einlesen werden fehlende Einträge ergänzt. Vorhandene Einträge behalten ihre aktuelle Version. Lade nach Änderungen eine neue Sicherung herunter.</p>
+<p id="backup-status" role="status"></p>
+</section>
 <nav class="board-nav" aria-label="Ansichten">
 <button id="tab-week" aria-pressed="true">Woche</button>
 <button id="tab-library" aria-pressed="false">Bibliothek</button>
 <button id="tab-studio" aria-pressed="false">Studio</button>
+<button id="tab-backup" aria-pressed="false">Backup</button>
 </nav>
 </main>
 <template id="step-template">
@@ -522,16 +542,16 @@ for (const [id, step] of [['prev', -1], ['next', 1]]) {
 window.addEventListener('storage', event => {
   if (event.key === key || event.key === null) render();
 });
+const defaultExample = {
+  id: 'example-gcn-core',
+  day: selected,
+  video: 'iZLbQC3yY_w',
+  title: '5 Core-Übungen für mehr Stabilität auf dem Rad',
+  example: true
+};
 try {
   if (localStorage.getItem(key) === null) {
-    const example = {
-      id: 'example-gcn-core',
-      day: selected,
-      video: 'iZLbQC3yY_w',
-      title: '5 Core-Übungen für mehr Stabilität auf dem Rad',
-      example: true
-    };
-    localStorage.setItem(key, JSON.stringify([example]));
+    localStorage.setItem(key, JSON.stringify([defaultExample]));
   }
 } catch {
   byId('week-status').textContent = 'Der Browser konnte den Kalender nicht speichern.';
@@ -681,7 +701,7 @@ byId('month-back').onclick = () => {
 };
 
 function showView(name) {
-  for (const view of ['week','year','library','studio']) {
+  for (const view of ['week','year','library','studio','backup']) {
     byId(view + '-view').hidden = view !== name;
     byId('tab-' + view).setAttribute('aria-pressed', String(view === name));
   }
@@ -698,7 +718,7 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-for (const view of ['week','year','library','studio']) {
+for (const view of ['week','year','library','studio','backup']) {
   byId('tab-' + view).onclick = () => showView(view);
 }
 
@@ -1089,6 +1109,170 @@ workoutPlayer.addEventListener('close', () => {
   playback = undefined;
   byId('phase-image').removeAttribute('src');
 });
+
+const backupType = 'trainingsboard-backup';
+const legacyVideosKey = 'trainingsboard.youtube.v1';
+const backupFileInput = byId('backup-file');
+const exportBackupButton = byId('backup-export');
+const importBackupButton = byId('backup-import');
+const backupStatus = byId('backup-status');
+
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isId = value => typeof value === 'string' && value.length > 0;
+const isVideoId = value => typeof value === 'string' && /^[\w-]{11}$/.test(value);
+const isDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  value.slice(0, 4) !== '0000' && dateKey(fromKey(value)) === value;
+const isVideo = value => isRecord(value) && isVideoId(value.video) && typeof value.title === 'string';
+
+function validateBackup(data) {
+  const validList = (list, validItem) => Array.isArray(list) &&
+    list.every(item => isRecord(item) && isId(item.id) && validItem(item)) &&
+    new Set(list.map(item => item.id)).size === list.length;
+  const validStep = step => isRecord(step) && typeof step.name === 'string' &&
+    Number.isInteger(step.duration) && step.duration >= 1 && step.duration <= 3600 &&
+    Number.isInteger(step.rest) && step.rest >= 0 && step.rest <= 3600 &&
+    typeof step.image === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(step.image);
+  if (!isRecord(data) || data.type !== backupType || data.version !== 1 ||
+      !validList(data.calendar, entry => isDay(entry.day) && (entry.workoutId
+        ? isId(entry.workoutId) && entry.video === undefined
+        : isVideo(entry))) ||
+      !validList(data.workouts, workout => typeof workout.title === 'string' &&
+        (workout.category === undefined || typeof workout.category === 'string') &&
+        Array.isArray(workout.steps) && workout.steps.length > 0 && workout.steps.every(validStep)) ||
+      !isRecord(data.categories) || !Object.values(data.categories).every(value => typeof value === 'string') ||
+      !isRecord(data.archivedVideos) ||
+      !Object.entries(data.archivedVideos).every(([id, entry]) => isVideo(entry) && id === entry.video)) {
+    throw new Error('Ungültige TrainingsBOARD-Sicherung');
+  }
+}
+
+function readArchivedVideos() {
+  return JSON.parse(localStorage.getItem(legacyVideosKey) ?? '{}');
+}
+
+function setBackupBusy(busy) {
+  exportBackupButton.disabled = busy;
+  importBackupButton.disabled = busy;
+  backupFileInput.disabled = busy;
+}
+
+exportBackupButton.onclick = async () => {
+  setBackupBusy(true);
+  backupStatus.textContent = 'Sicherung wird erstellt …';
+  try {
+    const backup = {
+      type: backupType,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      calendar: entries(),
+      categories: categoryAssignments(),
+      archivedVideos: readArchivedVideos(),
+      workouts: await workoutStorage('readonly', store => store.getAll())
+    };
+    validateBackup(backup);
+    const file = new Blob([JSON.stringify(backup)], {type:'application/json'});
+    const url = URL.createObjectURL(file);
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'TrainingsBOARD-Backup-' + dateKey(new Date()) + '.json';
+    document.body.append(download);
+    try {
+      download.click();
+      backupStatus.textContent = 'Sicherungsdatei erstellt. Bewahre sie z. B. in „Dateien“ oder iCloud Drive auf.';
+    } finally {
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+  } catch {
+    backupStatus.textContent = 'Die Sicherung konnte nicht erstellt werden. Deine Daten bleiben im TrainingsBOARD.';
+  } finally {
+    setBackupBusy(false);
+  }
+};
+
+async function restoreWorkouts(incoming) {
+  const added = [];
+  const existing = await workoutStorage('readwrite', store => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const ids = new Set(request.result.map(workout => workout.id));
+      for (const workout of incoming) {
+        if (ids.has(workout.id)) continue;
+        store.add(workout);
+        added.push(workout);
+      }
+    };
+    return request;
+  });
+  workouts = [...existing, ...added];
+  return added.length;
+}
+
+function restoreCalendar(backup) {
+  const calendar = entries();
+  const [first] = calendar;
+  const onlyDefaultExample = calendar.length === 1 && first.id === defaultExample.id &&
+    first.example === true && first.video === defaultExample.video && first.title === defaultExample.title &&
+    !first.customTitle && !first.completed;
+  const currentEntries = onlyDefaultExample ? [] : calendar;
+  const ids = new Set(currentEntries.map(entry => entry.id));
+  const added = backup.calendar.filter(entry => !ids.has(entry.id));
+  const updates = [
+    [categoryKey, {...backup.categories, ...categoryAssignments()}],
+    [legacyVideosKey, {...backup.archivedVideos, ...readArchivedVideos()}],
+    [key, [...currentEntries, ...added]]
+  ];
+  const written = [];
+  try {
+    for (const [storageKey, value] of updates) {
+      const previous = localStorage.getItem(storageKey);
+      const serialized = JSON.stringify(value);
+      if (previous === serialized) continue;
+      localStorage.setItem(storageKey, serialized);
+      written.push([storageKey, previous]);
+    }
+  } catch (error) {
+    for (const [storageKey, previous] of written.reverse()) {
+      if (previous === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, previous);
+    }
+    throw error;
+  }
+  return added.length;
+}
+
+byId('backup-restore').onsubmit = async event => {
+  event.preventDefault();
+  const file = backupFileInput.files[0];
+  if (!file) return;
+  setBackupBusy(true);
+  backupStatus.textContent = 'Sicherungsdatei wird geprüft …';
+  let restoredWorkoutCount = 0;
+  try {
+    let backup;
+    try {
+      backup = JSON.parse(await file.text());
+      validateBackup(backup);
+    } catch {
+      backupStatus.textContent = 'Die Datei ist keine gültige TrainingsBOARD-Sicherung.';
+      return;
+    }
+    backupStatus.textContent = 'Sicherung wird eingelesen …';
+    restoredWorkoutCount = await restoreWorkouts(backup.workouts);
+    const restoredEntryCount = restoreCalendar(backup);
+    backupFileInput.value = '';
+    backupStatus.textContent = 'Backup eingelesen. Neue Kalendereinträge: ' + restoredEntryCount +
+      ' · Neue Studio-Workouts: ' + restoredWorkoutCount + '.';
+  } catch {
+    backupStatus.textContent = restoredWorkoutCount
+      ? 'Die Studio-Workouts wurden ergänzt. Der Kalender konnte nicht wiederhergestellt werden. Du kannst dieselbe Datei erneut einlesen.'
+      : 'Die Wiederherstellung ist fehlgeschlagen. Du kannst dieselbe Datei erneut einlesen.';
+  } finally {
+    setBackupBusy(false);
+    render();
+    if (!byId('library-view').hidden) renderLibrary();
+  }
+};
 
 addStep();
 choose(selected);
