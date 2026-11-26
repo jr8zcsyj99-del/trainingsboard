@@ -126,7 +126,7 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #library-cards .actions button{font-size:.75rem;padding:4px 6px}
 #library-cards .thumb span{padding:4px 9px}
 @media(max-width:560px){
-  #library-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #library-cards{grid-template-columns:minmax(0,1fr)}
 }
 #category-filter{margin-block:10px;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#e7f3ff;color:#172b4e;font:inherit}
 #library-cards .category-heading{grid-column:1/-1;margin:10px 0 0;font-size:1rem}
@@ -142,13 +142,28 @@ h1{letter-spacing:-.055em}h1 span{color:#9dd8ff}
 #player .playerbar h2{min-width:0;font-size:clamp(.95rem,4vw,1.25rem)}
 #player .playerbar button{flex:none;min-width:44px}
 #video-stage{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
-#video-stage iframe{display:block;width:min(100%,calc(100cqh * 16 / 9));height:auto;aspect-ratio:16/9;max-height:100%;background:#000}
+#video-stage iframe{display:block;width:min(100cqw,177.7778cqh);height:auto;aspect-ratio:16/9;max-height:100%;background:#000}
 #video-stage iframe:fullscreen{width:100%;height:100%;max-height:none}
 @media(max-width:560px){
   #add{grid-template-columns:minmax(0,1fr)}
   #add input,#studio-form input,#plan-date,#entry-category,#category-filter{font-size:16px}
   #week-view .monthbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:5px}
   #week-view .monthbar button{padding-inline:5px}
+}
+@media(max-width:560px){
+  #library-cards .title{font-size:1rem}
+  #library-cards .actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+  #library-cards .actions button{font-size:.85rem}
+  #add .primary{width:100%}
+  .step-times{grid-auto-columns:minmax(0,1fr)}
+}
+#plan-dialog,#category-dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
+#category-form>div{display:flex;flex-wrap:wrap;gap:8px}
+@media(orientation:landscape) and (max-height:550px){
+  #player[open]{gap:4px}
+  #playing{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+  #workout-player[open]{grid-template-columns:minmax(0,1fr)}
+  .workout-screen{width:100%;height:100%;aspect-ratio:auto}
 }
 </style>
 </head>
