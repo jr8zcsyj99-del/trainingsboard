@@ -22,7 +22,7 @@ input{width:100%;min-height:44px}button{cursor:pointer;min-height:44px}button:fo
 .primary{background:var(--accent);color:#152114;font-weight:700}.monthbar,.playerbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.monthbar h2{text-transform:capitalize;text-align:center}
 .week{display:grid;gap:10px;margin-top:16px}.day{border:1px solid var(--line);border-radius:14px;padding:12px;background:#151d20}.day[aria-current=date]{border-color:var(--accent)}.day h3{margin:0;font-size:1rem}.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.day-head button{font-size:.85rem}.day-head button[aria-pressed=true]{background:var(--accent);color:#152114}.empty{color:#aabbb4;font-size:.9rem}.monthbar h2{font-size:clamp(.9rem,3.6vw,1.25rem)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:12px}
-article{border:1px solid var(--line);border-radius:14px;overflow:hidden}.play{width:100%;padding:0;text-align:left;border:0;border-radius:0;background:transparent;display:block}.thumb{aspect-ratio:16/9;background:#111719;display:grid;place-items:center;position:relative}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute}.thumb span{z-index:1;background:#13191be8;border-radius:50%;padding:8px 13px;color:var(--accent)}.title{display:block;padding:10px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;padding:0 10px 10px}.actions button{font-size:.85rem}
+article{border:1px solid var(--line);border-radius:14px;overflow:hidden}.play{text-decoration:none;color:inherit;width:100%;padding:0;text-align:left;border:0;border-radius:0;background:transparent;display:block}.thumb{aspect-ratio:16/9;background:#111719;display:grid;place-items:center;position:relative}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute}.thumb span{z-index:1;background:#13191be8;border-radius:50%;padding:8px 13px;color:var(--accent)}.title{display:block;padding:10px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;padding:0 10px 10px}.actions button{font-size:.85rem}
 #status{margin:0;grid-column:1/-1;color:#cbd8d0}#status:empty{display:none}
 dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#080b0c;color:#fff}
 dialog[open]{display:flex;flex-direction:column;gap:8px}dialog h2{overflow-wrap:anywhere}iframe{width:100%;flex:1;min-height:0;border:0}a{color:var(--accent)}body:has(dialog[open]){overflow:hidden}
@@ -451,7 +451,7 @@ function renderCards(cards, sessions, inLibrary = false) {
       continue;
     }
     const card = document.createElement('article');
-    const play = document.createElement('button');
+    const play = document.createElement(inLibrary ? 'button' : 'a');
     play.className = 'play';
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
@@ -476,7 +476,13 @@ function renderCards(cards, sessions, inLibrary = false) {
     }
     play.append(title);
     play.setAttribute('aria-label', entry.title + ' abspielen');
-    play.onclick = () => openPlayer(entry);
+    if (inLibrary) {
+      play.onclick = () => openPlayer(entry);
+    } else {
+      play.href = watch(entry.video);
+      play.target = '_blank';
+      play.rel = 'noopener';
+    }
     const actions = document.createElement('div');
     actions.className = 'actions';
     const remove = document.createElement('button');
