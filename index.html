@@ -23,7 +23,9 @@ input{width:100%;min-height:44px}button{cursor:pointer;min-height:44px}button:fo
 .week{display:grid;gap:10px;margin-top:16px}.day{border:1px solid var(--line);border-radius:14px;padding:12px;background:#151d20}.day[aria-current=date]{border-color:var(--accent)}.day h3{margin:0;font-size:1rem}.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.day-head button{font-size:.85rem}.day-head button[aria-pressed=true]{background:var(--accent);color:#152114}.empty{color:#aabbb4;font-size:.9rem}.monthbar h2{font-size:clamp(.9rem,3.6vw,1.25rem)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:12px}
 article{border:1px solid var(--line);border-radius:14px;overflow:hidden}.play{text-decoration:none;color:inherit;width:100%;padding:0;text-align:left;border:0;border-radius:0;background:transparent;display:block}.thumb{aspect-ratio:16/9;background:#111719;display:grid;place-items:center;position:relative}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute}.thumb span{z-index:1;background:#13191be8;border-radius:50%;padding:8px 13px;color:var(--accent)}.title{display:block;padding:10px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;padding:0 10px 10px}.actions button{font-size:.85rem}
-#status{margin:0;grid-column:1/-1;color:#cbd8d0}#status:empty{display:none}
+#status,#week-status{margin:0;grid-column:1/-1;color:#e0efff}
+#week-status{margin-top:12px}
+#status:empty,#week-status:empty{display:none}
 dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#080b0c;color:#fff}
 dialog[open]{display:flex;flex-direction:column;gap:8px}dialog h2{overflow-wrap:anywhere}a{color:var(--accent)}body:has(dialog[open]){overflow:hidden}
 @media(max-width:560px){form{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}.calendar{padding:11px}}
@@ -101,6 +103,11 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 
 
 #add{background:linear-gradient(125deg,#304e80,#4e3e75);border-color:#8496c1}
+#add-title{grid-column:1/-1}
+.week-divider{display:flex;align-items:center;gap:12px;margin:18px auto;width:min(80%,20rem)}
+.week-divider::before,.week-divider::after{content:'';flex:1;height:1px;background:linear-gradient(to right,transparent,#91afd4)}
+.week-divider::after{transform:scaleX(-1)}
+.week-divider span{width:6px;height:6px;border-radius:50%;background:#b6eed7;box-shadow:0 0 12px #b6eed778}
 #add label{color:#f4f1ff;font-weight:600}
 #add input,#plan-date{color-scheme:light;color:#172b4e;background:#e7f3ff;border-color:#a8c7ec}
 #add input::placeholder{color:#4c607d;opacity:1}
@@ -177,17 +184,19 @@ dialog > .board-home{display:block;margin-bottom:4px;font-size:.9rem}
 </button>
 </header>
 <section id="week-view" aria-label="Trainingswoche">
-<form id="add">
+<section class="calendar" aria-label="Kalender">
+<div class="monthbar"><button id="prev" aria-label="Vorherige Woche">←</button><h2 id="month"></h2><button id="next" aria-label="Nächste Woche">→</button><button id="today">Heute</button></div>
+<p id="week-status" role="status"></p>
+<div class="week" id="week"></div>
+</section>
+<div class="week-divider" aria-hidden="true"><span></span></div>
+<form id="add" aria-labelledby="add-title">
+<h2 id="add-title">YouTube-Video einplanen</h2>
 <label>YouTube-Link<input id="link" type="url" placeholder="https://youtu.be/…" required></label>
 <label>Trainingstag<input id="date" type="date" required></label>
 <button class="primary" type="submit">Video speichern</button>
 <p id="status" role="status"></p>
 </form>
-<section class="calendar" aria-label="Kalender">
-<div class="monthbar"><button id="prev" aria-label="Vorherige Woche">←</button><h2 id="month"></h2><button id="next" aria-label="Nächste Woche">→</button><button id="today">Heute</button></div>
-<div class="week" id="week"></div>
-</section>
-
 </section>
 <section id="year-view" class="calendar" aria-labelledby="year-title" hidden>
 <div class="year-header">
@@ -326,13 +335,13 @@ function entries() {
   return data;
 }
 
-function change(update) {
+function change(update, status = byId('week-status')) {
   try {
     localStorage.setItem(key, JSON.stringify(update(entries())));
     render();
     return true;
   } catch {
-    byId('status').textContent = 'Der Browser konnte die Änderung nicht speichern.';
+    status.textContent = 'Der Browser konnte die Änderung nicht speichern.';
     return false;
   }
 }
@@ -350,7 +359,7 @@ let shown = fromKey(selected);
 function render() {
   let data = [];
   try { data = entries(); }
-  catch { byId('status').textContent = 'Der Browser konnte den Kalender nicht laden.'; }
+  catch { byId('week-status').textContent = 'Der Browser konnte den Kalender nicht laden.'; }
   const today = dateKey(new Date());
   const monday = new Date(shown);
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
@@ -496,7 +505,7 @@ byId('add').onsubmit = event => {
     return;
   }
   const entry = {id:newEntryId(), day, video, title:fallbackTitle};
-  if (!change(items => [...items, entry])) return;
+  if (!change(items => [...items, entry], status)) return;
   choose(day);
   byId('link').value = '';
   status.textContent = 'Video am ' + dayFormat.format(fromKey(day)) + ' gespeichert.';
@@ -527,7 +536,7 @@ try {
     localStorage.setItem(key, JSON.stringify([example]));
   }
 } catch {
-  byId('status').textContent = 'Der Browser konnte den Kalender nicht speichern.';
+  byId('week-status').textContent = 'Der Browser konnte den Kalender nicht speichern.';
 }
 </script>
 <script>
@@ -729,7 +738,7 @@ function submitSchedule(day) {
     byId('plan-dialog').close();
     showView('week');
     choose(day);
-    byId('status').textContent = result === 'already' ? 'Training steht bereits an diesem Tag.' : 'Training eingeplant.';
+    byId('week-status').textContent = result === 'already' ? 'Training steht bereits an diesem Tag.' : 'Training eingeplant.';
   } catch {
     byId('plan-status').textContent = 'Der Trainingstag konnte nicht gespeichert werden.';
   }
@@ -955,7 +964,7 @@ byId('studio-form').onsubmit = async event => {
         if (scheduleEntry(workout, day) === 'failed') throw new Error('Speichern fehlgeschlagen');
         showView('week');
         choose(day);
-        byId('status').textContent = 'Workout gespeichert und eingeplant.';
+        byId('week-status').textContent = 'Workout gespeichert und eingeplant.';
       } catch {
         status.textContent = 'Workout gespeichert. Den Tag kannst du über die Bibliothek erneut einplanen.';
       }
